@@ -14,3 +14,22 @@ def bs(s,k,r,v,t,call=False):
     z=1 if call else -1
     return z*(s*ndtr(z*d)-k*np.exp(-r*t)*ndtr(z*(d-a)))
 
+@njit(cache=True)
+def tree(s,k,r,v,t,n,american):
+    dt=t/n
+    u=math.exp(v*math.sqrt(dt))
+    p=(math.exp(r*dt)-1/u)/(u-1/u)
+    if not 0<p<1:
+        raise ValueError("Refine the tree")
+    disc=math.exp(-r*dt)
+    values=np.empty(n+1)
+    for j in range(n+1):
+        values[j]=max(k-s*u**(2*j-n),0.)
+    for step in range(n-1,-1,-1):
+        price=s/u**step
+        for j in range(step+1):
+            val=disc*((1-p)*values[j]+p*values[j+1])
+            values[j]=max(k-price,val) if american else val
+            price*=u*u
+    return values[0]
+
