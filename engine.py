@@ -33,3 +33,17 @@ def tree(s,k,r,v,t,n,american):
             price*=u*u
     return values[0]
 
+def implicit(s,k,r,v,t,n):
+    # Backward Euler on [0,4K], time-zero boundary K exp(-r tau).
+    dt=t/n
+    grid=np.linspace(0,4*k,4*n+1)
+    j=np.arange(1,4*n)
+    left=-.5*dt*(v*v*j*j-r*j)
+    right=-.5*dt*(v*v*j*j+r*j)
+    ab=np.array([np.r_[0,right[:-1]],1+dt*(v*v*j*j+r),np.r_[left[1:],0]])
+    y=np.maximum(k-grid[1:-1],0)
+    for i in range(1,n+1):
+        y[0]-=left[0]*k*np.exp(-r*i*dt)
+        y=solve_banded((1,1),ab,y)
+    return np.interp(s,grid[1:-1],y)
+
