@@ -47,3 +47,11 @@ def implicit(s,k,r,v,t,n):
         y=solve_banded((1,1),ab,y)
     return np.interp(s,grid[1:-1],y)
 
+def sample(seed,s,k,r,v,t,n,steps):
+    dt=t/steps
+    z=np.random.default_rng(seed).normal(size=(steps,n))
+    return s*np.exp(((r-.5*v*v)*dt+v*np.sqrt(dt)*z).cumsum(0))
+
+def stat(y):
+    return float(y.mean()),float(y.std(ddof=1)/np.sqrt(len(y)))
+
