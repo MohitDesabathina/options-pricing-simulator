@@ -55,3 +55,26 @@ def sample(seed,s,k,r,v,t,n,steps):
 def stat(y):
     return float(y.mean()),float(y.std(ddof=1)/np.sqrt(len(y)))
 
+def lsm(train,test,s,k,r,t):
+    if train.shape!=test.shape or np.shares_memory(train,test):
+        raise ValueError
+    d=np.exp(-r*t/len(train))
+    cash=np.maximum(k-train[-1],0)
+    realized=np.maximum(k-test[-1],0)
+    for i in range(len(train)-2,-1,-1):
+        cash*=d
+        realized*=d
+        mask=train[i]<k
+        if mask.sum()<10:
+            continue
+        x=train[i,mask]/k
+        fit=np.linalg.lstsq(np.column_stack([np.ones(len(x)),x,x*x]),cash[mask],rcond=None)[0]
+        for paths,book in [(train,cash),(test,realized)]:
+            x=paths[i]/k
+            payoff=k-paths[i]
+            exercise=(payoff>0)&(payoff>fit[0]+x*(fit[1]+fit[2]*x))
+            book[exercise]=payoff[exercise]
+    if k-s>=cash.mean()*d:
+        return max(k-s,0.),0.
+    return stat(realized*d)
+
