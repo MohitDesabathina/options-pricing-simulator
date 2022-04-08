@@ -78,3 +78,36 @@ def lsm(train,test,s,k,r,t):
         return max(k-s,0.),0.
     return stat(realized*d)
 
+def simulate(seed=20,spot=100,vol=20,rate=5,barrier=75,paths=12000,*,monitor=False):
+    if not (60<=spot<=150 and 10<=vol<=50 and 0<=rate<=10 and 1<=barrier<=150 and 1000<=paths<=50000):
+        raise ValueError
+    args=(spot,100.,rate/100,vol/100,1.)
+    s,k,r,v,t=args
+    exact=bs(*args)
+    tree(*args,8,False)
+    rows=[]
+    for n in (32,64,128,256):
+        for label in ['Tree','Implicit','Monte Carlo']:
+            start=perf_counter_ns()
+            se=None
+            size=n
+            if label=='Tree':
+                price=tree(*args,n,False)
+            elif label=='Implicit':
+                price=implicit(*args,n)
+            else:
+                size=paths*n//256
+                price,se=stat(np.maximum(k-sample(seed,*args,size,1)[0],0)*np.exp(-r*t))
+            rows.append([label,size,price,price-exact,se,(perf_counter_ns()-start)/1e6])
+    train=sample(seed+1,*args,paths,12)
+    test=sample(seed+2,*args,paths,12)
+    vanilla=np.maximum(k-test[-1],0)*np.exp(-r*t)
+    exotic={'American tree':(tree(*args,512,True),None),'Monthly LSM':lsm(train,test,s,k,r,t),
+        'Monthly Asian':stat(np.maximum(k-test.mean(0),0)*np.exp(-r*t)),
+        'Down and out':stat(vanilla*((s>barrier)&(test.min(0)>barrier))),
+        'Same-path European':stat(vanilla)}
+    result=exact,pd.DataFrame(rows,columns=['Method','Size','Price','Error','SE','ms']),pd.DataFrame(exotic,index=['Price','SE']).T
+    if monitor:
+        from monitoring import schedules
+        return (*result,schedules(test,s,barrier,vanilla))
+    return result
