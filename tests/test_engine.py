@@ -23,3 +23,14 @@ def test_convergence():
     assert 0<x.Price['Down and out']<x.Price['Same-path European']
     assert 0<x.Price['Monthly Asian']<100
 
+def test_limits():
+    x=simulate(spot=60,barrier=60)[2]
+    assert x.Price['Down and out']==0
+    assert x.Price['American tree']>=40
+    assert x.Price['Monthly LSM']>=39
+    with pytest.raises(ValueError):
+        simulate(paths=10)
+    a=sample(0,100,100,.05,.2,1,100,12)
+    with pytest.raises(ValueError):
+        lsm(a,a,100,100,.05,1)
+    assert np.array_equal(a,sample(0,100,100,.05,.2,1,100,12))
