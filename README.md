@@ -1,4 +1,8 @@
-# options
+# Options Pricing Simulator
+
+Compare analytical, tree, finite-difference and Monte Carlo option prices. A separate barrier experiment reuses simulated paths to isolate the effect of checking a barrier more frequently.
+
+[Implementation](engine.py) · [Tests](tests/test_monitoring.py) · [Specification](SPEC.md) · [Screenshot](docs/light.png)
 
 Compare discrete monitoring at maturity, twice yearly, quarterly and monthly. Every schedule also checks inception. Removed value and paired standard error use the same discounted test payoffs as the monthly put. CSV includes scenario settings. No continuous monitoring correction or rebate is assumed. Unchanged inputs reuse the current session result and its original timings.
 
@@ -13,3 +17,7 @@ Only save synthetic settings. Settings live in .runtime/scenario.db. Keep the lo
 ## Experiment
 
 Change spot, volatility, rate or barrier. All contracts are puts on a non-dividend asset with annualized continuous rates, strike 100 and one year to expiry. Each level doubles steps or paths. Tree size is steps, implicit size is time steps with four times as many spatial intervals, Monte Carlo size is terminal draws. Error is price minus analytic. Time includes the numerical call and excludes tree compilation. The 512-step American tree allows early exercise at every node. LSM fits quadratic continuation on in-the-money training paths and tests it on separate draws. Asian uses twelve month-end fixes. The down-and-out has zero rebate and thirteen checks including inception.
+
+## Project history
+
+Some Git dates represent reconstructed portfolio milestones and may differ from actual development dates. [Development notes](STATUS.md) record local checks and limitations.
